@@ -5,6 +5,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(prog="icd11-mozc")
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("extract", help="build build/terms.tsv from data/")
+    sub.add_parser("user-dict", help="build Mozc user dictionaries in build/user/")
     rd = sub.add_parser("readings", help="manage readings/").add_subparsers(
         dest="readings_command", required=True
     )
@@ -23,6 +24,10 @@ def main() -> None:
             from icd11_mozc import extract
 
             extract.main()
+        case "user-dict":
+            from icd11_mozc import dictionary
+
+            dictionary.main()
         case "readings":
             from icd11_mozc import readings
 

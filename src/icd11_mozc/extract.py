@@ -8,6 +8,7 @@ import polars as pl
 from icd11_mozc import sources
 
 TERMS_TSV = Path("build/terms.tsv")
+ENUMERATIONS = Path("config/enumerations.txt")
 
 # Chapters included in full: mental, behavioural or neurodevelopmental
 # disorders, plus sleep-wake disorders and conditions related to sexual health,
@@ -24,11 +25,13 @@ def build_terms() -> pl.DataFrame:
       scope     why the term is included: chNN, or cddr for categories
                 secondary-parented into chapter 6 by the CDDR
       range     code range for blocks (6A00–6A0Z), empty otherwise
-      segments  number of "、"-separated parts of title_ja, ignoring those
-                inside parentheses (long titles get lower priority in the
-                dictionaries)
+      segments  number of parts (1 = no specifier); titles with specifiers
+                get lower priority in the dictionaries
+      parts     title_ja split into the disease and its specifiers, joined
+                by "|" (see split_parts)
       title_ja, title_en
     """
+    enumerations = load_enumerations()
     mms = sources.read_mms_titles()
     cddr_codes = sources.read_cddr_category_codes()
 
@@ -47,23 +50,26 @@ def build_terms() -> pl.DataFrame:
         & (pl.col("chapter") != "X")
         & pl.col("code").is_in(sorted(cddr_codes))
     )
-    terms = mms.filter(in_full | secondary).with_columns(
-        pl.when(in_full)
-        .then(pl.lit("ch") + pl.col("chapter"))
-        .otherwise(pl.lit("cddr"))
-        .alias("scope"),
-        pl.when(pl.col("code").str.starts_with("Block"))
-        .then(pl.lit("block"))
-        .when(pl.col("code") == pl.col("chapter"))
-        .then(pl.lit("chapter"))
-        .otherwise(pl.lit("category"))
-        .alias("kind"),
-        (
+    terms = (
+        mms.filter(in_full | secondary)
+        .with_columns(
+            pl.when(in_full)
+            .then(pl.lit("ch") + pl.col("chapter"))
+            .otherwise(pl.lit("cddr"))
+            .alias("scope"),
+            pl.when(pl.col("code").str.starts_with("Block"))
+            .then(pl.lit("block"))
+            .when(pl.col("code") == pl.col("chapter"))
+            .then(pl.lit("chapter"))
+            .otherwise(pl.lit("category"))
+            .alias("kind"),
             pl.col("title_ja")
-            .str.replace_all(r"（[^（）]*）", "")
-            .str.count_matches("、")
-            + 1
-        ).alias("segments"),
+            .map_elements(
+                lambda t: "|".join(split_parts(t, enumerations)), return_dtype=pl.String
+            )
+            .alias("parts"),
+        )
+        .with_columns((pl.col("parts").str.count_matches(r"\|") + 1).alias("segments"))
     )
 
     ranges = sources.read_block_ranges()
@@ -83,9 +89,43 @@ def build_terms() -> pl.DataFrame:
         "scope",
         pl.col("range").fill_null(""),
         "segments",
+        "parts",
         "title_ja",
         "title_en",
     )
+
+
+def load_enumerations(path: Path = ENUMERATIONS) -> list[str]:
+    lines = path.read_text(encoding="utf-8").splitlines()
+    return [s for line in lines if (s := line.strip()) and not s.startswith("#")]
+
+
+def split_parts(title: str, enumerations: list[str]) -> list[str]:
+    """Split a title at the "、" that introduce specifiers.
+
+    "、" inside parentheses and inside enumerations listed in
+    config/enumerations.txt (鎮静薬、睡眠薬又は抗不安薬) do not split.
+    """
+    protected = [False] * len(title)
+    depth = 0
+    for i, c in enumerate(title):
+        depth += c == "（"
+        protected[i] = depth > 0
+        depth -= c == "）"
+    for phrase in enumerations:
+        start = title.find(phrase)
+        while start >= 0:
+            for i in range(start, start + len(phrase)):
+                protected[i] = True
+            start = title.find(phrase, start + 1)
+    parts: list[str] = []
+    begin = 0
+    for i, c in enumerate(title):
+        if c == "、" and not protected[i]:
+            parts.append(title[begin:i])
+            begin = i + 1
+    parts.append(title[begin:])
+    return parts
 
 
 def main() -> None:

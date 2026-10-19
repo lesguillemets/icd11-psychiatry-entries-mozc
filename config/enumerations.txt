@@ -1,0 +1,7 @@
+# Phrases in which "、" lists items instead of separating a specifier.
+# Titles are not split at the "、" inside these phrases (see extract.py).
+精神、行動又は神経発達
+鎮静薬、睡眠薬又は抗不安薬
+妊娠、分娩又は産褥
+妊娠、出産又は産褥
+単独で行う、又は同意する
