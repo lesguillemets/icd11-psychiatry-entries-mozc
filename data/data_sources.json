@@ -8,5 +8,15 @@
 		"name": "001637934.xlsx",
 		"from": "https://www.mhlw.go.jp/content/10700000/001699170.xlsx",
 		"description": "厚生労働省からの all index terms"
+	},
+	{
+		"name": "icd11-cddr.pdf",
+		"from": "https://iris.who.int/server/api/core/bitstreams/dcf73611-9e0f-4d5c-85f6-85a58b0da6de/content",
+		"description": "ICD-11 CDDR"
+	},
+	{
+		"name": "icd11-cddr.txt",
+		"from": "icd11-cddr.pdf",
+		"description": "text extracted by pdftotext from icd11-cddr.pdf"
 	}
 ]
