@@ -1,4 +1,5 @@
 import argparse
+from pathlib import Path
 
 
 def main() -> None:
@@ -6,6 +7,13 @@ def main() -> None:
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("extract", help="build build/terms.tsv from data/")
     sub.add_parser("user-dict", help="build Mozc user dictionaries in build/user/")
+    sd = sub.add_parser("system-dict", help="build files to build into Mozc")
+    sd.add_argument(
+        "--id-def",
+        type=Path,
+        default=Path("third_party/mozc/id.def"),
+        help="id.def of the target Mozc (default: %(default)s)",
+    )
     rd = sub.add_parser("readings", help="manage readings/").add_subparsers(
         dest="readings_command", required=True
     )
@@ -28,6 +36,10 @@ def main() -> None:
             from icd11_mozc import dictionary
 
             dictionary.main()
+        case "system-dict":
+            from icd11_mozc import dictionary
+
+            dictionary.system_main(args.id_def)
         case "readings":
             from icd11_mozc import readings
 

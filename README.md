@@ -27,7 +27,7 @@ ICD-11 の精神・行動・神経発達の疾患（CDDR 収載範囲）と関�
 ## ビルド
 
 ```sh
-make          # build/user/ にユーザ辞書を生成
+make          # build/user/ にユーザ辞書、build/mozc/ に組み込み用ファイルを生成
 make terms    # build/terms.tsv（対象用語の一覧）だけを生成
 make check    # ruff / pyright
 make clean
@@ -52,12 +52,26 @@ make clean
 - `icd11-parts.txt` を入れると、`ちてきはったつしょう、けいど` のように読点を打ちながら入力しても句ごとに変換できます。`特定不能`、`重度` などの一般的な語も含みます。
 - 読みは `、` `・` と括弧書きを除いたものです（`かいりせいやくぶつしようしょう` → `解離性薬物（ケタミン、PCPを含む）使用症`）。
 
+## Mozc 組み込み用ファイル
+
+`make`（または `make system`）で `build/mozc/` に次のファイルができます。Mozc のソースに追加してビルドするためのものです（ビルド手順は作成中）。
+
+| ファイル | 形式 | 追加先 |
+|---|---|---|
+| `dictionary_icd11.txt` | `読み<TAB>左文脈ID<TAB>右文脈ID<TAB>コスト<TAB>表記`（Mozc UT 辞書と同じ） | `src/data/dictionary_oss/dictionary*.txt` |
+| `usage_dict_icd11.txt` | `読み<TAB>表記<TAB>*<TAB>コメント` | 用例辞書 `usage_dict.txt`（japanese-usage-dictionary） |
+
+- システム辞書にはコメント欄がないため、コメントは用例辞書に入れます。ユーザ辞書のコメントと同じく、候補ウィンドウの用例欄に表示されます。
+- 品詞 ID は組み込む Mozc の `id.def` によって変わります。既定では upstream の `id.def`（`third_party/mozc/id.def`）を使います。別の版に組み込むときは `make system MOZC_ID_DEF=/path/to/mozc/src/data/dictionary_oss/id.def` としてください。
+- どの辞書を含めるかとコストは `config/dictionary.toml` の `[system]` で指定します（既定: 分類名・コード 6000、specifier 付き・句 7000、英語名 8000）。
+
 ### 設定
 
 `config/dictionary.toml` で次を切り替えられます（変更後に `make`）。
 
 - `[comment]`: コメントの書式。`{label}`（コード、Block のコード範囲、`第06章`）、`{code}`、`{title_ja}`、`{title_en}` が使えます。辞書の種類ごとに指定します。
 - `[codes]`: コード変換の候補（例: `"{title_ja}"`, `"{title_ja}（{code}）"`, `"{code}"` を複数並べられる）と、英字で始まるコードの大文字の読みを登録するか。
+- `[parts]`: `icd11-parts.txt`（と組み込み用辞書）に単独では登録しない句。`軽度` `重度` など Mozc が元から変換できる一般語を指定します（分類名の一部としては登録されます）。
 - `[index_terms]`: 索引用語（旧称・同義語など、約 3,000 語）を `icd11-index.txt` に出すか。有効にすると `make todo` に索引用語の読みの部品も出るので、読みを登録してから使います。
 
 分類名の振り分け（列挙の `、` と修飾用の分類）は `config/enumerations.txt` と `config/specifiers.txt` で指定します。

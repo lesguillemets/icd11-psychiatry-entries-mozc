@@ -13,6 +13,15 @@ from icd11_mozc.readings import Table
 from icd11_mozc.romaji import typed_key
 
 USER_DIR = Path("build/user")
+SYSTEM_DIR = Path("build/mozc")
+USER_FILES = {
+    "titles": "icd11.txt",
+    "specified": "icd11-specified.txt",
+    "parts": "icd11-parts.txt",
+    "codes": "icd11-codes.txt",
+    "english": "icd11-en.txt",
+    "index": "icd11-index.txt",
+}
 USER_POS = "名詞"
 # English titles share their readings with the Japanese ones; with the same
 # POS Mozc ranks them in arbitrary order, while "アルファベット" keeps the
@@ -107,12 +116,13 @@ class Builder:
                     yield Entry(r, t.title_ja, t.format(self.cfg.comment_title))
 
     def parts(self) -> Iterator[Entry]:
-        """かな → diseases and specifiers that only occur inside titles."""
-        titles = {t.title_ja for t in self.terms}
+        """かな → diseases and specifiers that only occur inside titles,
+        except those excluded in config/dictionary.toml."""
+        skip = {t.title_ja for t in self.terms} | self.cfg.parts_exclude
         for t in self.terms:
             if len(t.parts) > 1:
                 for part in t.parts:
-                    if part not in titles:
+                    if part not in skip:
                         for r in self.readings(part):
                             yield Entry(r, part)
 
@@ -165,29 +175,90 @@ def write_user_dictionary(path: Path, entries: list[Entry]) -> None:
     )
 
 
-def main() -> None:
-    cfg = config.load()
+def collections(cfg: config.Config) -> tuple[dict[str, list[Entry]], int]:
+    """Entries of each dictionary, by name (the keys of [system.cost]), and
+    the number of texts skipped for lack of readings."""
     builder = Builder(load_terms(), Table.load(), cfg)
-    outputs = {
-        "icd11.txt": builder.titles(specified=False),
-        "icd11-specified.txt": builder.titles(specified=True),
-        "icd11-parts.txt": builder.parts(),
-        "icd11-codes.txt": builder.codes(),
-        "icd11-en.txt": builder.english(),
+    generators = {
+        "titles": builder.titles(specified=False),
+        "specified": builder.titles(specified=True),
+        "parts": builder.parts(),
+        "codes": builder.codes(),
+        "english": builder.english(),
     }
-    USER_DIR.mkdir(parents=True, exist_ok=True)
-    index = USER_DIR / "icd11-index.txt"
     if cfg.index_terms:
-        outputs[index.name] = builder.index()
-    else:
-        index.unlink(missing_ok=True)
-    for name, entries in outputs.items():
-        entries = unique(entries)
-        write_user_dictionary(USER_DIR / name, entries)
-        print(f"wrote {USER_DIR / name} ({len(entries)} entries)")
-    if builder.unreadable:
+        generators["index"] = builder.index()
+    entries = {name: unique(gen) for name, gen in generators.items()}
+    return entries, len(builder.unreadable)
+
+
+def warn_unreadable(n: int) -> None:
+    if n:
         print(
-            f"warning: {len(builder.unreadable)} texts without readings were skipped"
-            " (run `make todo`)",
+            f"warning: {n} texts without readings were skipped (run `make todo`)",
             file=sys.stderr,
         )
+
+
+def main() -> None:
+    """Write the user dictionaries to build/user/."""
+    entries, unreadable = collections(config.load())
+    USER_DIR.mkdir(parents=True, exist_ok=True)
+    for name, file in USER_FILES.items():
+        path = USER_DIR / file
+        if name not in entries:
+            path.unlink(missing_ok=True)
+            continue
+        write_user_dictionary(path, entries[name])
+        print(f"wrote {path} ({len(entries[name])} entries)")
+    warn_unreadable(unreadable)
+
+
+def read_pos_id(id_def: Path, pos: str) -> int:
+    """Id of a part of speech in Mozc's id.def ("1851 名詞,一般,*,*,*,*,*")."""
+    for line in id_def.read_text(encoding="utf-8").splitlines():
+        id_, _, name = line.partition(" ")
+        if name == pos:
+            return int(id_)
+    raise ValueError(f"{pos!r} not found in {id_def}")
+
+
+def system_main(id_def: Path) -> None:
+    """Write the files to build into Mozc to build/mozc/.
+
+    dictionary_icd11.txt is in the format of Mozc's
+    src/data/dictionary_oss/dictionary*.txt (reading, left id, right id, cost,
+    surface), like Mozc UT dictionaries. Comments go to usage_dict_icd11.txt,
+    lines to add to Mozc's usage dictionary (reading, surface, "*" for no
+    conjugation, comment), which Mozc shows in the same place as the
+    comments of user dictionaries.
+    """
+    cfg = config.load()
+    entries, unreadable = collections(cfg)
+    pos_id = read_pos_id(id_def, cfg.system_pos)
+    # The cheapest occurrence wins when dictionaries share an entry.
+    chosen: dict[tuple[str, str], tuple[int, Entry]] = {}
+    for name, cost in sorted(cfg.system_cost.items(), key=lambda kv: kv[1]):
+        for e in entries.get(name, []):
+            chosen.setdefault((e.reading, e.surface), (cost, e))
+    rows = list(chosen.values())
+
+    SYSTEM_DIR.mkdir(parents=True, exist_ok=True)
+    dictionary = SYSTEM_DIR / "dictionary_icd11.txt"
+    dictionary.write_text(
+        "".join(
+            f"{e.reading}\t{pos_id}\t{pos_id}\t{cost}\t{e.surface}\n"
+            for cost, e in rows
+        ),
+        encoding="utf-8",
+    )
+    usage = SYSTEM_DIR / "usage_dict_icd11.txt"
+    usage.write_text(
+        "".join(
+            f"{e.reading}\t{e.surface}\t*\t{e.comment}\n" for _, e in rows if e.comment
+        ),
+        encoding="utf-8",
+    )
+    print(f"wrote {dictionary} ({len(rows)} entries, pos id {pos_id})")
+    print(f"wrote {usage} ({sum(1 for _, e in rows if e.comment)} entries)")
+    warn_unreadable(unreadable)

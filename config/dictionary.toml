@@ -22,8 +22,31 @@ candidates = ["{title_ja}"]
 # Codes starting with a digit cannot be converted when typed in upper case.
 uppercase = true
 
+[parts]
+# Parts not registered on their own (icd11-parts.txt and the system
+# dictionary): common words that Mozc already converts. They are still part
+# of the titles that contain them (知的発達症、軽度).
+exclude = ["軽度", "重度", "中等度", "持続性", "暫定", "後天性", "回復期", "徘徊"]
+
 [index_terms]
 # Index terms of the target categories (former names, synonyms, ...) in
 # icd11-index.txt. Their readings must be registered too: `make todo` lists
 # their pieces only while this is enabled.
 include = false
+
+[system]
+# Files to build into Mozc (build/mozc/): the system dictionary entries and,
+# for the comments, additions to Mozc's usage dictionary.
+# Part of speech of every entry, looked up in Mozc's id.def.
+pos = "名詞,一般,*,*,*,*,*"
+
+[system.cost]
+# Cost of each dictionary's entries; higher means lower priority. For
+# comparison, 統合失調症 is 5738 and 解離性同一性障害 7085 in Mozc's own
+# dictionary. Dictionaries not listed here are left out.
+titles = 6000      # icd11.txt
+specified = 7000   # icd11-specified.txt
+parts = 7000       # icd11-parts.txt
+codes = 6000       # icd11-codes.txt
+english = 8000     # icd11-en.txt, after the Japanese titles
+index = 7000       # icd11-index.txt (only with index_terms.include)
