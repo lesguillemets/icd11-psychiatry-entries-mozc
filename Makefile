@@ -11,12 +11,12 @@ terms: build/terms.tsv
 USER_DICTS := $(addprefix build/user/,icd11.txt icd11-specified.txt icd11-parts.txt icd11-codes.txt icd11-en.txt)
 READINGS := readings/readings.tsv
 
-build/terms.tsv: $(DATA) config/enumerations.txt config/specifiers.txt $(SRC) pyproject.toml uv.lock
+build/terms.tsv build/index_terms.tsv &: $(DATA) config/enumerations.txt config/specifiers.txt $(SRC) pyproject.toml uv.lock
 	$(RUN) icd11-mozc extract
 
 user: $(USER_DICTS)
 
-$(USER_DICTS) &: build/terms.tsv $(READINGS) third_party/mozc/romanji-hiragana.tsv $(SRC)
+$(USER_DICTS) &: build/terms.tsv build/index_terms.tsv $(READINGS) config/dictionary.toml third_party/mozc/romanji-hiragana.tsv $(SRC)
 	$(RUN) icd11-mozc user-dict
 
 # Move accepted lines of readings/todo.tsv into readings/readings.tsv and
@@ -28,7 +28,7 @@ todo: build/terms.tsv
 # conversion errors later).
 changes: build/reading-changes.tsv
 
-build/reading-changes.tsv: build/terms.tsv readings/readings.tsv readings/units.tsv $(SRC)
+build/reading-changes.tsv: build/terms.tsv build/index_terms.tsv readings/readings.tsv readings/units.tsv config/dictionary.toml $(SRC)
 	$(RUN) icd11-mozc readings changes > $@
 
 data/icd11-cddr.txt: data/icd11-cddr.pdf

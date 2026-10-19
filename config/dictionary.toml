@@ -1,0 +1,29 @@
+# Options for the generated dictionaries. Run `make` after editing.
+#
+# Templates may use:
+#   {label}     the code; a block's code range (6A00–6A0Z); 第06章 for the chapter
+#   {code}      the code as in the data (BlockL1-6A0 for blocks)
+#   {title_ja}  the MMS title in Japanese
+#   {title_en}  the MMS title in English
+#   {term_ja}, {term_en}  the index term (index terms only)
+
+[comment]
+# Comment shown in the candidate window (Mozc's usage panel).
+title = "{label} {title_en}"     # かな → title (icd11.txt, icd11-specified.txt)
+code = "{label} {title_en}"      # code → title (icd11-codes.txt)
+english = "{label} {title_ja}"   # かな → English title (icd11-en.txt)
+index = "{label} {title_ja}"     # かな → index term (icd11-index.txt)
+
+[codes]
+# Candidates offered for a code, one entry per template, e.g.
+#   "{title_ja}", "{title_ja}（{code}）", "{code} {title_ja}", "{code}"
+candidates = ["{title_ja}"]
+# Also register the upper-case code (HA60) for codes starting with a letter.
+# Codes starting with a digit cannot be converted when typed in upper case.
+uppercase = true
+
+[index_terms]
+# Index terms of the target categories (former names, synonyms, ...) in
+# icd11-index.txt. Their readings must be registered too: `make todo` lists
+# their pieces only while this is enabled.
+include = false

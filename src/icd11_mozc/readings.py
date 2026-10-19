@@ -17,7 +17,8 @@ from pathlib import Path
 
 import polars as pl
 
-from icd11_mozc.extract import TERMS_TSV
+from icd11_mozc import config
+from icd11_mozc.extract import INDEX_TERMS_TSV, TERMS_TSV
 
 READINGS_TSV = Path("readings/readings.tsv")
 UNITS_TSV = Path("readings/units.tsv")
@@ -375,10 +376,18 @@ def changes() -> None:
 
 
 def load_titles() -> list[str]:
+    """Texts that need readings: the titles, and the index terms when they
+    are enabled in config/dictionary.toml."""
     terms = pl.read_csv(
         TERMS_TSV, separator="\t", quote_char=None, infer_schema_length=0
     )
-    return terms["title_ja"].to_list()
+    titles = terms["title_ja"].to_list()
+    if config.load().index_terms:
+        index = pl.read_csv(
+            INDEX_TERMS_TSV, separator="\t", quote_char=None, infer_schema_length=0
+        )
+        titles += index["term_ja"].unique(maintain_order=True).to_list()
+    return titles
 
 
 def sync() -> None:

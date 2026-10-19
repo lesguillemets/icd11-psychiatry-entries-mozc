@@ -83,3 +83,23 @@ def read_cddr_category_codes() -> set[str]:
         )
     )
     return set(_CODE_RE.findall("\n".join(lines[start:end])))
+
+
+def read_index_terms() -> pl.DataFrame:
+    """Japanese index terms (和訳1–10) of every row of the All Index Terms
+    file, with the English term of the row.
+
+    Columns: code, term_ja, term_en.
+    """
+    df = _read_sheet(ALL_INDEX_TERMS, "AllIndexTerms", "ID")
+    translations = [c for c in df.columns if c.startswith("和訳")]
+    return (
+        df.unpivot(index=["コード", "英語表記"], on=translations, value_name="term_ja")
+        .with_columns(pl.col("term_ja").str.strip_chars())
+        .filter(pl.col("term_ja").fill_null("") != "")
+        .select(
+            pl.col("コード").alias("code"),
+            "term_ja",
+            pl.col("英語表記").str.strip_chars().alias("term_en"),
+        )
+    )

@@ -8,6 +8,7 @@ import polars as pl
 from icd11_mozc import sources
 
 TERMS_TSV = Path("build/terms.tsv")
+INDEX_TERMS_TSV = Path("build/index_terms.tsv")
 ENUMERATIONS = Path("config/enumerations.txt")
 SPECIFIERS = Path("config/specifiers.txt")
 
@@ -110,6 +111,21 @@ def build_terms() -> pl.DataFrame:
     )
 
 
+def build_index_terms(terms: pl.DataFrame) -> pl.DataFrame:
+    """Index terms of the target categories that differ from their title.
+
+    Columns: code, term_ja, term_en (in the order of terms.tsv).
+    """
+    titles = terms.select("code", pl.col("title_ja").alias("title"))
+    return (
+        sources.read_index_terms()
+        .join(titles, on="code", how="inner", maintain_order="right_left")
+        .filter(pl.col("term_ja") != pl.col("title"))
+        .unique(subset=["code", "term_ja"], keep="first", maintain_order=True)
+        .select("code", "term_ja", "term_en")
+    )
+
+
 def load_enumerations(path: Path = ENUMERATIONS) -> list[str]:
     lines = path.read_text(encoding="utf-8").splitlines()
     return [s for line in lines if (s := line.strip()) and not s.startswith("#")]
@@ -170,7 +186,10 @@ def main() -> None:
     terms = build_terms()
     TERMS_TSV.parent.mkdir(parents=True, exist_ok=True)
     terms.write_csv(TERMS_TSV, separator="\t", quote_style="never")
+    index_terms = build_index_terms(terms)
+    index_terms.write_csv(INDEX_TERMS_TSV, separator="\t", quote_style="never")
     counts = terms.group_by("scope", "kind").len().sort("scope", "kind")
     print(f"wrote {TERMS_TSV} ({terms.height} terms)")
+    print(f"wrote {INDEX_TERMS_TSV} ({index_terms.height} index terms)")
     for scope, kind, n in counts.iter_rows():
         print(f"  {scope:5} {kind:8} {n}")

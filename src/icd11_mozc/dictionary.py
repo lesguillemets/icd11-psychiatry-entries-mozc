@@ -7,7 +7,8 @@ from pathlib import Path
 
 import polars as pl
 
-from icd11_mozc.extract import TERMS_TSV
+from icd11_mozc import config
+from icd11_mozc.extract import INDEX_TERMS_TSV, TERMS_TSV
 from icd11_mozc.readings import Table
 from icd11_mozc.romaji import typed_key
 
@@ -40,6 +41,16 @@ class Term:
             case _:
                 return self.code
 
+    def format(self, template: str, **extra: str) -> str:
+        """Fill a template of config/dictionary.toml."""
+        return template.format(
+            label=self.label,
+            code=self.code,
+            title_ja=self.title_ja,
+            title_en=self.title_en,
+            **extra,
+        )
+
 
 @dataclass(frozen=True)
 class Entry:
@@ -65,10 +76,19 @@ def load_terms() -> list[Term]:
     ]
 
 
+def load_index_terms() -> list[tuple[str, str, str]]:
+    """(code, term_ja, term_en) of build/index_terms.tsv."""
+    df = pl.read_csv(
+        INDEX_TERMS_TSV, separator="\t", quote_char=None, infer_schema_length=0
+    )
+    return list(df.iter_rows())
+
+
 class Builder:
-    def __init__(self, terms: list[Term], table: Table) -> None:
+    def __init__(self, terms: list[Term], table: Table, cfg: config.Config) -> None:
         self.terms = terms
         self.table = table
+        self.cfg = cfg
         self.unreadable: set[str] = set()
 
     def readings(self, text: str) -> list[str]:
@@ -84,7 +104,7 @@ class Builder:
         for t in self.terms:
             if t.specified == specified:
                 for r in self.readings(t.title_ja):
-                    yield Entry(r, t.title_ja, f"{t.label} {t.title_en}")
+                    yield Entry(r, t.title_ja, t.format(self.cfg.comment_title))
 
     def parts(self) -> Iterator[Entry]:
         """かな → diseases and specifiers that only occur inside titles."""
@@ -97,21 +117,34 @@ class Builder:
                             yield Entry(r, part)
 
     def codes(self) -> Iterator[Entry]:
-        """Code → title, for codes typed in lower case (6a00.z → 6あ00.z)
-        and, for codes starting with a letter, in upper case (HA60)."""
+        """Code → candidates, for codes typed in lower case (6a00.z → 6あ00.z)
+        and optionally, for codes starting with a letter, in upper case."""
         for t in self.terms:
             if t.kind != "category":
                 continue
-            comment = f"{t.label} {t.title_en}"
-            yield Entry(typed_key(t.code.lower()), t.title_ja, comment)
-            if t.code[0].isalpha():
-                yield Entry(t.code, t.title_ja, comment)
+            comment = t.format(self.cfg.comment_code)
+            keys = [typed_key(t.code.lower())]
+            if self.cfg.code_uppercase and t.code[0].isalpha():
+                keys.append(t.code)
+            for key in keys:
+                for template in self.cfg.code_candidates:
+                    yield Entry(key, t.format(template), comment)
 
     def english(self) -> Iterator[Entry]:
         """かな → English title."""
         for t in self.terms:
             for r in self.readings(t.title_ja):
-                yield Entry(r, t.title_en, f"{t.label} {t.title_ja}", USER_POS_EN)
+                comment = t.format(self.cfg.comment_english)
+                yield Entry(r, t.title_en, comment, USER_POS_EN)
+
+    def index(self) -> Iterator[Entry]:
+        """かな → index terms of the target categories."""
+        by_code = {t.code: t for t in self.terms}
+        for code, term_ja, term_en in load_index_terms():
+            t = by_code[code]
+            comment = t.format(self.cfg.comment_index, term_ja=term_ja, term_en=term_en)
+            for r in self.readings(term_ja):
+                yield Entry(r, term_ja, comment)
 
 
 def unique(entries: Iterable[Entry]) -> list[Entry]:
@@ -133,7 +166,8 @@ def write_user_dictionary(path: Path, entries: list[Entry]) -> None:
 
 
 def main() -> None:
-    builder = Builder(load_terms(), Table.load())
+    cfg = config.load()
+    builder = Builder(load_terms(), Table.load(), cfg)
     outputs = {
         "icd11.txt": builder.titles(specified=False),
         "icd11-specified.txt": builder.titles(specified=True),
@@ -142,6 +176,11 @@ def main() -> None:
         "icd11-en.txt": builder.english(),
     }
     USER_DIR.mkdir(parents=True, exist_ok=True)
+    index = USER_DIR / "icd11-index.txt"
+    if cfg.index_terms:
+        outputs[index.name] = builder.index()
+    else:
+        index.unlink(missing_ok=True)
     for name, entries in outputs.items():
         entries = unique(entries)
         write_user_dictionary(USER_DIR / name, entries)
