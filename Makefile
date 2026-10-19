@@ -2,7 +2,7 @@ RUN := uv run --frozen
 SRC := $(wildcard src/icd11_mozc/*.py)
 DATA := data/001699170.xlsx data/001637934.xlsx data/icd11-cddr.txt
 
-.PHONY: all terms todo check clean
+.PHONY: all terms todo changes check clean
 
 all: terms
 
@@ -15,6 +15,13 @@ build/terms.tsv: $(DATA) $(SRC) pyproject.toml uv.lock
 # regenerate the todo list.
 todo: build/terms.tsv
 	$(RUN) icd11-mozc readings sync
+
+# Registered readings that differ from Sudachi's drafts (for reviewing
+# conversion errors later).
+changes: build/reading-changes.tsv
+
+build/reading-changes.tsv: build/terms.tsv readings/readings.tsv readings/units.tsv $(SRC)
+	$(RUN) icd11-mozc readings changes > $@
 
 data/icd11-cddr.txt: data/icd11-cddr.pdf
 	pdftotext $< $@

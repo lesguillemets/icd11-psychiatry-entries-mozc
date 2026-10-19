@@ -11,6 +11,9 @@ def main() -> None:
     rd.add_parser(
         "sync", help="move accepted lines of readings/todo.tsv and regenerate it"
     )
+    rd.add_parser(
+        "changes", help="list registered readings that differ from Sudachi drafts"
+    )
     ex = rd.add_parser("explain", help="show how titles are read")
     ex.add_argument("queries", nargs="+", metavar="CODE_OR_TEXT")
     args = parser.parse_args()
@@ -26,6 +29,8 @@ def main() -> None:
             match args.readings_command:
                 case "sync":
                     readings.sync()
+                case "changes":
+                    readings.changes()
                 case "explain":
                     readings.explain(args.queries)
         case _:

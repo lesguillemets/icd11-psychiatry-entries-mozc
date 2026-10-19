@@ -335,6 +335,45 @@ def propose(titles: Iterable[str], table: Table, units: Units) -> list[Todo]:
     ]
 
 
+def changes() -> None:
+    """Print registered readings that differ from Sudachi's drafts.
+
+    Drafts are recomputed the way todo.tsv proposes them, in every chunk the
+    piece occurs in, so a piece can have several drafts (他: ほか/た).
+      changed  the registered reading is none of the drafts
+      added    the surface is never proposed as a piece (registered by
+               hand, or proposed before units.tsv changed); the draft shown
+               is Sudachi's reading of the surface alone
+    """
+    tokenizer = _tokenizer()
+    units = Units.load()
+
+    def tokens(text: str) -> list[tuple[str, str]]:
+        return [(m.surface(), m.reading_form()) for m in tokenizer.tokenize(text)]
+
+    drafts: dict[str, dict[str, str]] = {}  # surface -> draft -> example
+    for title in load_titles():
+        for chunk in chunks(title):
+            for surface, reading in units.groups(tokens(chunk)):
+                drafts.setdefault(surface, {}).setdefault(to_hiragana(reading), chunk)
+
+    print("# status\tsurface\treading\tdrafts\texample")
+    for line in READINGS_TSV.read_text(encoding="utf-8").splitlines():
+        fields = parse_line(line)
+        if fields is None:
+            continue
+        surface, reading = fields[0], normalize_reading(fields[1])
+        if surface in drafts:
+            if reading in drafts[surface]:
+                continue
+            status, examples = "changed", drafts[surface]
+        else:
+            alone = to_hiragana("".join(r for _, r in tokens(surface)))
+            status, examples = "added", {alone: ""}
+        example = next(iter(examples.values()))
+        print(f"{status}\t{surface}\t{reading}\t{'/'.join(examples)}\t{example}")
+
+
 def load_titles() -> list[str]:
     terms = pl.read_csv(
         TERMS_TSV, separator="\t", quote_char=None, infer_schema_length=0
