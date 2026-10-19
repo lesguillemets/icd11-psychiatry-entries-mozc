@@ -10,6 +10,8 @@ requires-python = ">=3.14"
 dependencies = [
     "fastexcel>=0.21.0",
     "polars>=2.0.0",
+    "sudachidict-full>=20260723.1",
+    "sudachipy>=0.7.0",
     "xlsxwriter>=3.2.9",
 ]
 

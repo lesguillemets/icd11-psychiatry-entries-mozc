@@ -1,0 +1,4 @@
+# Readings of pieces of ICD-11 titles: surface<TAB>reading (hiragana).
+# Titles are read by combining the fewest registered pieces; kana need no
+# entry. A surface may appear on several lines for alternative readings.
+# Lines are appended by `make todo`; edit freely.

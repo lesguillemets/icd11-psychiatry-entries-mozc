@@ -1,0 +1,39 @@
+# How Sudachi tokens are grouped into the pieces proposed in todo.tsv.
+# Only affects proposals; readings themselves live in readings.tsv.
+#
+# kind<TAB>surface
+#   join    always propose as one piece          (神経発達)
+#   free    propose on its own                   (症)
+#   prefix  attach to the following token        (非 → 非24時間)
+#   suffix  attach to the preceding token, or to the following one at the
+#           start of a chunk                     (型 → 季節型, 性 → 性機能)
+# Unlisted single characters are suffixes, numbers and roman numerals are
+# prefixes (I型); other tokens are free.
+
+free	症
+free	群
+free	的
+free	病
+free	又
+
+prefix	非
+prefix	無
+prefix	不
+prefix	低
+prefix	過
+prefix	最
+prefix	再
+prefix	未
+prefix	多
+prefix	抗
+prefix	脱
+prefix	被
+prefix	亜
+prefix	半
+prefix	両
+prefix	準
+prefix	超
+prefix	副
+
+join	神経発達
+join	関係付け
