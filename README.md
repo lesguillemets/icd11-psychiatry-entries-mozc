@@ -41,14 +41,14 @@ make clean
 
 | ファイル | 内容 | 例 |
 |---|---|---|
-| `icd11.txt` | 分類名（specifier のないもの、章・Block を含む） | ちてきはったつしょう → 知的発達症 |
-| `icd11-specified.txt` | specifier 付きの分類名 | ちてきはったつしょうけいど → 知的発達症、軽度 |
+| `icd11.txt` | 分類名（specifier のないもの、章・Block を含む。other specified を除く） | ちてきはったつしょう → 知的発達症 |
+| `icd11-specified.txt` | specifier 付きの分類名、other specified（コード末尾 Y）、修飾として使う分類（`config/specifiers.txt`） | ちてきはったつしょうけいど → 知的発達症、軽度 |
 | `icd11-parts.txt` | specifier 付きの分類名に含まれる病名・specifier 単独（コメントなし） | げんざいぶぶんかんかい → 現在部分寛解 |
 | `icd11-codes.txt` | コード → 分類名 | 6a00.z → 知的発達症、特定不能 |
 | `icd11-en.txt` | かな → 英語名 | ちてきはったつしょう → Disorders of intellectual development |
 
 - コメント（候補ウィンドウの用例欄）には、コードと英語名（`icd11-en.txt` では日本語名）を表示します。Block はコード範囲（`6A00–6A0Z`）、章は `第06章` です。
-- 分類名の `、` で区切られた 2 つめ以降は多くが specifier なので、`icd11-specified.txt` に分けています。Mozc のユーザ辞書には語ごとの優先度がないため、ファイルを分けて入れるかどうかで調整します。なお、`鎮静薬、睡眠薬又は抗不安薬` のような列挙の `、` は区切りとみなしません（`config/enumerations.txt`）。
+- 分類名の `、` で区切られた 2 つめ以降は多くが specifier なので、`icd11-specified.txt` に分けています。Mozc のユーザ辞書には語ごとの優先度がないため、ファイルを分けて入れるかどうかで調整します。なお、`鎮静薬、睡眠薬又は抗不安薬` のような列挙の `、` は区切りとみなしません（`config/enumerations.txt`）。other specified の分類名と、`config/specifiers.txt` に挙げた修飾用の分類（6A25 一次性精神症における臨床症状、6A80、6D86、HA40 とその下位）も `icd11-specified.txt` に入れます。同じファイルの `lead` に挙げた前置き（`その他の特定された`、`認知症にみられる` など）は specifier として切り出します。
 - `icd11-parts.txt` を入れると、`ちてきはったつしょう、けいど` のように読点を打ちながら入力しても句ごとに変換できます。`特定不能`、`重度` などの一般的な語も含みます。
 - 読みは `、` `・` と括弧書きを除いたものです（`かいりせいやくぶつしようしょう` → `解離性薬物（ケタミン、PCPを含む）使用症`）。
 

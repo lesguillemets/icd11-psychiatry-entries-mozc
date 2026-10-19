@@ -25,6 +25,7 @@ class Term:
     kind: str
     range: str
     parts: list[str]
+    specified: bool
     title_ja: str
     title_en: str
 
@@ -56,6 +57,7 @@ def load_terms() -> list[Term]:
             r["kind"],
             r["range"],
             r["parts"].split("|"),
+            r["specified"] == "1",
             r["title_ja"],
             r["title_en"],
         )
@@ -77,9 +79,10 @@ class Builder:
         return readings
 
     def titles(self, specified: bool) -> Iterator[Entry]:
-        """かな → title. `specified` selects titles with specifiers."""
+        """かな → title. `specified` selects titles with specifiers and
+        "other specified" categories."""
         for t in self.terms:
-            if (len(t.parts) > 1) == specified:
+            if t.specified == specified:
                 for r in self.readings(t.title_ja):
                     yield Entry(r, t.title_ja, f"{t.label} {t.title_en}")
 

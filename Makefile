@@ -11,7 +11,7 @@ terms: build/terms.tsv
 USER_DICTS := $(addprefix build/user/,icd11.txt icd11-specified.txt icd11-parts.txt icd11-codes.txt icd11-en.txt)
 READINGS := readings/readings.tsv
 
-build/terms.tsv: $(DATA) config/enumerations.txt $(SRC) pyproject.toml uv.lock
+build/terms.tsv: $(DATA) config/enumerations.txt config/specifiers.txt $(SRC) pyproject.toml uv.lock
 	$(RUN) icd11-mozc extract
 
 user: $(USER_DICTS)

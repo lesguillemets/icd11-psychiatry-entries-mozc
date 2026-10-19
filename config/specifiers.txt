@@ -1,0 +1,18 @@
+# Titles that act as specifiers rather than diagnoses of their own.
+# They go to the lower-priority dictionaries like titles with "、" specifiers
+# and "other specified" categories (codes ending in Y).
+#
+# code<TAB>CODE    the category and its subcategories (6A25 covers 6A25.0 ...),
+#                  e.g. the postcoordination codes listed in the CDDR
+# lead<TAB>PHRASE  a leading phrase split off as a part of its own
+#                  (その他の特定された|過眠障害群)
+
+code	6A25
+code	6A80
+code	6D86
+code	HA40
+
+lead	その他の特定された
+lead	一次性精神症における
+lead	気分エピソード中の
+lead	認知症にみられる

@@ -9,6 +9,7 @@ from icd11_mozc import sources
 
 TERMS_TSV = Path("build/terms.tsv")
 ENUMERATIONS = Path("config/enumerations.txt")
+SPECIFIERS = Path("config/specifiers.txt")
 
 # Chapters included in full: mental, behavioural or neurodevelopmental
 # disorders, plus sleep-wake disorders and conditions related to sexual health,
@@ -25,13 +26,16 @@ def build_terms() -> pl.DataFrame:
       scope     why the term is included: chNN, or cddr for categories
                 secondary-parented into chapter 6 by the CDDR
       range     code range for blocks (6A00–6A0Z), empty otherwise
-      segments  number of parts (1 = no specifier); titles with specifiers
-                get lower priority in the dictionaries
+      segments  number of parts (1 = no specifier)
       parts     title_ja split into the disease and its specifiers, joined
                 by "|" (see split_parts)
+      specified 1 for titles with specifiers, "other specified" categories
+                (codes ending in Y) and codes listed in config/specifiers.txt,
+                which get lower priority in the dictionaries; 0 otherwise
       title_ja, title_en
     """
     enumerations = load_enumerations()
+    specifier_codes, leads = load_specifiers()
     mms = sources.read_mms_titles()
     cddr_codes = sources.read_cddr_category_codes()
 
@@ -65,11 +69,21 @@ def build_terms() -> pl.DataFrame:
             .alias("kind"),
             pl.col("title_ja")
             .map_elements(
-                lambda t: "|".join(split_parts(t, enumerations)), return_dtype=pl.String
+                lambda t: "|".join(split_parts(t, enumerations, leads)),
+                return_dtype=pl.String,
             )
             .alias("parts"),
         )
         .with_columns((pl.col("parts").str.count_matches(r"\|") + 1).alias("segments"))
+        .with_columns(
+            (
+                (pl.col("segments") > 1)
+                | pl.col("code").str.ends_with("Y")
+                | pl.col("code").str.split(".").list.first().is_in(specifier_codes)
+            )
+            .cast(pl.Int8)
+            .alias("specified")
+        )
     )
 
     ranges = sources.read_block_ranges()
@@ -90,6 +104,7 @@ def build_terms() -> pl.DataFrame:
         pl.col("range").fill_null(""),
         "segments",
         "parts",
+        "specified",
         "title_ja",
         "title_en",
     )
@@ -100,12 +115,35 @@ def load_enumerations(path: Path = ENUMERATIONS) -> list[str]:
     return [s for line in lines if (s := line.strip()) and not s.startswith("#")]
 
 
-def split_parts(title: str, enumerations: list[str]) -> list[str]:
+def load_specifiers(path: Path = SPECIFIERS) -> tuple[list[str], list[str]]:
+    """Return (codes, leading phrases) from config/specifiers.txt."""
+    codes: list[str] = []
+    leads: list[str] = []
+    for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        if not line.strip() or line.startswith("#"):
+            continue
+        kind, _, value = line.partition("\t")
+        match kind:
+            case "code":
+                codes.append(value.strip())
+            case "lead":
+                leads.append(value.strip())
+            case _:
+                raise ValueError(f"{path}:{n}: expected 'code|lead<TAB>value'")
+    return codes, leads
+
+
+def split_parts(title: str, enumerations: list[str], leads: list[str]) -> list[str]:
     """Split a title at the "、" that introduce specifiers.
 
     "、" inside parentheses and inside enumerations listed in
     config/enumerations.txt (鎮静薬、睡眠薬又は抗不安薬) do not split.
+    A leading phrase listed in config/specifiers.txt is a part of its own.
     """
+    for lead in leads:
+        if title.startswith(lead) and title != lead:
+            rest = title.removeprefix(lead)
+            return [lead, *split_parts(rest, enumerations, leads)]
     protected = [False] * len(title)
     depth = 0
     for i, c in enumerate(title):
