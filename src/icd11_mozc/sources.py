@@ -1,0 +1,85 @@
+"""Readers for the files in data/ (treated as stable inputs)."""
+
+import re
+from pathlib import Path
+
+import polars as pl
+
+DATA_DIR = Path("data")
+ALL_INDEX_TERMS = DATA_DIR / "001699170.xlsx"
+BASIC_TABLE = DATA_DIR / "001637934.xlsx"
+CDDR_TEXT = DATA_DIR / "icd11-cddr.txt"
+
+COL_TITLE = "死亡・疾病統計用分類（MMS）分類名"
+
+# Matches a stem code (e.g. 6A00, 6A00.Z, 8A05.00, QE84). Postcoordinated
+# combinations such as "6A25.0&XS8H" are excluded by the lookbehind on "&".
+_CODE_RE = re.compile(
+    r"(?<![\w.&])([0-9A-Z][A-Z][0-9][0-9A-Z](?:\.[0-9A-Z]{1,2})?)(?!\w)"
+)
+
+
+def _read_sheet(path: Path, sheet: str | None, header_first_cell: str) -> pl.DataFrame:
+    """Read a sheet whose real header row starts with `header_first_cell`.
+
+    Both MHLW files have title rows above the header, so the header row is
+    located by its first cell.
+    """
+    raw = (
+        pl.read_excel(path, sheet_name=sheet, infer_schema_length=0, has_header=False)
+        if sheet
+        else pl.read_excel(path, infer_schema_length=0, has_header=False)
+    )
+    header_idx = next(i for i in range(10) if raw.row(i)[0] == header_first_cell)
+    header = [str(c) for c in raw.row(header_idx)]
+    body = raw.slice(header_idx + 1)
+    body.columns = header
+    return body
+
+
+def read_mms_titles() -> pl.DataFrame:
+    """MMS rows (chapters, blocks and categories) of the All Index Terms file.
+
+    Columns: chapter, code, title_en, title_ja.
+    """
+    df = _read_sheet(ALL_INDEX_TERMS, "AllIndexTerms", "ID")
+    return df.filter(pl.col(COL_TITLE).str.strip_chars().fill_null("") != "").select(
+        pl.col("章").alias("chapter"),
+        pl.col("コード").alias("code"),
+        pl.col("英語表記").str.strip_chars().alias("title_en"),
+        pl.col(COL_TITLE).str.strip_chars().alias("title_ja"),
+    )
+
+
+def read_block_ranges() -> pl.DataFrame:
+    """Code ranges of blocks from the basic classification table.
+
+    Columns: chapter, title_ja, range (e.g. "6A00–6A0Z").
+    """
+    df = _read_sheet(BASIC_TABLE, None, "章")
+    code = pl.col("基本分類コ－ド")
+    return df.filter(code.str.contains("－")).select(
+        pl.col("章").alias("chapter"),
+        pl.col("基本分類名").str.strip_chars().alias("title_ja"),
+        code.str.replace("－", "–").alias("range"),
+    )
+
+
+def read_cddr_category_codes() -> set[str]:
+    """Stem codes appearing in the "List of categories" of the CDDR.
+
+    The list contains every code of chapter 6 plus the categories from other
+    chapters that are secondary-parented into it.
+    """
+    lines = CDDR_TEXT.read_text(encoding="utf-8").splitlines()
+    # The heading appears twice: in the table of contents and as the section.
+    starts = [i for i, line in enumerate(lines) if line.strip() == "List of categories"]
+    start = starts[1]
+    end = next(
+        i
+        for i in range(start, len(lines))
+        if lines[i].startswith(
+            "Mental, behavioural and neurodevelopmental disorders are syndromes"
+        )
+    )
+    return set(_CODE_RE.findall("\n".join(lines[start:end])))

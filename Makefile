@@ -1,0 +1,20 @@
+RUN := uv run --frozen
+SRC := $(wildcard src/icd11_mozc/*.py)
+DATA := data/001699170.xlsx data/001637934.xlsx data/icd11-cddr.txt
+
+.PHONY: all terms check clean
+
+all: terms
+
+terms: build/terms.tsv
+
+build/terms.tsv: $(DATA) $(SRC) pyproject.toml uv.lock
+	$(RUN) icd11-mozc extract
+
+check:
+	$(RUN) ruff format --check src
+	$(RUN) ruff check src
+	$(RUN) pyright src
+
+clean:
+	rm -rf build
