@@ -1,8 +1,8 @@
 RUN := uv run --frozen
 SRC := $(wildcard src/icd11_mozc/*.py)
-DATA := data/001699170.xlsx data/001637934.xlsx data/icd11-cddr.txt
+DATA := data/001699170.xlsx data/001637934.xlsx
 
-.PHONY: all fetch terms user system dist todo changes check clean
+.PHONY: all fetch terms user system dist todo changes cddr-codes check clean
 
 all: user system
 
@@ -15,7 +15,7 @@ SYSTEM_FILES := build/mozc/dictionary_icd11.txt build/mozc/usage_dict_icd11.txt
 # between versions).
 MOZC_ID_DEF ?= third_party/mozc/id.def
 
-build/terms.tsv build/index_terms.tsv &: $(DATA) config/enumerations.txt config/specifiers.txt $(SRC) pyproject.toml uv.lock
+build/terms.tsv build/index_terms.tsv &: $(DATA) config/cddr_secondary.txt config/enumerations.txt config/specifiers.txt $(SRC) pyproject.toml uv.lock
 	$(RUN) icd11-mozc extract
 
 user: $(USER_DICTS)
@@ -51,7 +51,7 @@ URL_ALL_INDEX_TERMS := https://www.mhlw.go.jp/content/10700000/001699170.xlsx
 URL_BASIC_TABLE := https://www.mhlw.go.jp/content/10700000/001637934.xlsx
 URL_CDDR := https://iris.who.int/server/api/core/bitstreams/dcf73611-9e0f-4d5c-85f6-85a58b0da6de/content
 
-fetch: data/001699170.xlsx data/001637934.xlsx data/icd11-cddr.pdf
+fetch: $(DATA)
 
 data/001699170.xlsx:
 	curl -fsSL --retry 3 -o $@.part $(URL_ALL_INDEX_TERMS) && mv $@.part $@
@@ -61,6 +61,13 @@ data/001637934.xlsx:
 
 data/icd11-cddr.pdf:
 	curl -fsSL --retry 3 -o $@.part $(URL_CDDR) && mv $@.part $@
+
+# The CDDR only determines the scope, through config/cddr_secondary.txt,
+# which is maintained by hand. This target is kept only to reproduce the
+# extraction of its codes: it writes build/cddr_codes.txt and
+# build/cddr_secondary.txt and compares the latter with the config.
+cddr-codes: data/icd11-cddr.txt $(DATA)
+	$(RUN) icd11-mozc cddr-codes
 
 data/icd11-cddr.txt: data/icd11-cddr.pdf
 	pdftotext $< $@

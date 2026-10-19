@@ -1,0 +1,15 @@
+# Categories of other chapters that the CDDR (WHO, 2024) secondary-parents
+# into chapter 6 ("Secondary-parented categories" in its List of
+# categories). They are added to the scope on top of the chapters included
+# in full (extract.FULL_CHAPTERS).
+#
+# Written by hand. `make cddr-codes` re-extracts the codes from the CDDR PDF
+# into build/ and compares them with this file; it is kept only to
+# reproduce the extraction.
+8A05.0
+8A05.00
+8A05.01
+8A05.02
+MB23.H
+QE50.7
+QE84

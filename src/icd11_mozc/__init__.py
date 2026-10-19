@@ -6,6 +6,9 @@ def main() -> None:
     parser = argparse.ArgumentParser(prog="icd11-mozc")
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("extract", help="build build/terms.tsv from data/")
+    sub.add_parser(
+        "cddr-codes", help="re-extract the CDDR codes into build/ (reproduction only)"
+    )
     sub.add_parser("user-dict", help="build Mozc user dictionaries in build/user/")
     sd = sub.add_parser("system-dict", help="build files to build into Mozc")
     sd.add_argument(
@@ -39,6 +42,10 @@ def main() -> None:
             from icd11_mozc import extract
 
             extract.main()
+        case "cddr-codes":
+            from icd11_mozc import sources
+
+            sources.check_cddr_codes()
         case "user-dict":
             from icd11_mozc import dictionary
 

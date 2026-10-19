@@ -9,6 +9,7 @@ DATA_DIR = Path("data")
 ALL_INDEX_TERMS = DATA_DIR / "001699170.xlsx"
 BASIC_TABLE = DATA_DIR / "001637934.xlsx"
 CDDR_TEXT = DATA_DIR / "icd11-cddr.txt"
+CDDR_SECONDARY = Path("config/cddr_secondary.txt")
 
 COL_TITLE = "死亡・疾病統計用分類（MMS）分類名"
 
@@ -65,11 +66,18 @@ def read_block_ranges() -> pl.DataFrame:
     )
 
 
-def read_cddr_category_codes() -> set[str]:
+def read_cddr_secondary_codes(path: Path = CDDR_SECONDARY) -> list[str]:
+    """Codes of config/cddr_secondary.txt."""
+    lines = path.read_text(encoding="utf-8").splitlines()
+    return [s for line in lines if (s := line.strip()) and not s.startswith("#")]
+
+
+def extract_cddr_category_codes() -> set[str]:
     """Stem codes appearing in the "List of categories" of the CDDR.
 
     The list contains every code of chapter 6 plus the categories from other
-    chapters that are secondary-parented into it.
+    chapters that are secondary-parented into it. Only used by
+    check_cddr_codes, to reproduce config/cddr_secondary.txt.
     """
     lines = CDDR_TEXT.read_text(encoding="utf-8").splitlines()
     # The heading appears twice: in the table of contents and as the section.
@@ -103,3 +111,28 @@ def read_index_terms() -> pl.DataFrame:
             pl.col("英語表記").str.strip_chars().alias("term_en"),
         )
     )
+
+
+def check_cddr_codes() -> None:
+    """Re-extract the codes of the CDDR into build/ and compare the
+    secondary-parented ones with config/cddr_secondary.txt.
+
+    For reproducing the extraction only: the CDDR does not change, and the
+    build reads config/cddr_secondary.txt.
+    """
+    codes = extract_cddr_category_codes()
+    mms = read_mms_titles()
+    chapter = dict(zip(mms["code"], mms["chapter"], strict=True))
+    secondary = sorted(c for c in codes if chapter.get(c) not in (None, "06", "X"))
+    missing = sorted(c for c in codes if c not in chapter)
+    out = Path("build")
+    out.mkdir(exist_ok=True)
+    (out / "cddr_codes.txt").write_text("".join(f"{c}\n" for c in sorted(codes)))
+    (out / "cddr_secondary.txt").write_text("".join(f"{c}\n" for c in secondary))
+    print(f"wrote build/cddr_codes.txt ({len(codes)} codes), build/cddr_secondary.txt")
+    if missing:
+        print(f"codes not in the MHLW data: {' '.join(missing)}")
+    if secondary == read_cddr_secondary_codes():
+        print(f"{CDDR_SECONDARY} matches the extraction")
+    else:
+        print(f"{CDDR_SECONDARY} differs from the extraction: {' '.join(secondary)}")

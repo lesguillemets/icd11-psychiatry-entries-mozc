@@ -19,11 +19,11 @@ ICD-11 の精神・行動・神経発達の疾患（CDDR 収載範囲）と関�
 ## 必要なもの
 
 - [uv](https://docs.astral.sh/uv/)
-- `pdftotext`（poppler-utils）
 - `curl`
 - `data/` 以下の元データ（取得元は `data/data_sources.json`）。`make` がない場合にダウンロードします（`make fetch` でダウンロードだけ）。
   - `001699170.xlsx`, `001637934.xlsx`（厚生労働省。https://www.mhlw.go.jp/stf/toukei/goriyou/sippei.html も参照）
-  - `icd11-cddr.pdf`（WHO）。`icd11-cddr.txt` は `make` が生成します。
+
+CDDR は対象範囲を決めるためだけに使います。範囲に効くのは CDDR が第06章に再掲している他章の 7 分類だけなので、そのコードを `config/cddr_secondary.txt` に手で書いて管理しており、通常のビルドに CDDR は不要です。`make cddr-codes` は抽出を再現するためだけのもので、`icd11-cddr.pdf`（WHO、ダウンロードされます）と `pdftotext`（poppler-utils）を使って `build/` にコードを抽出し、`config/cddr_secondary.txt` と比較します。
 
 ## ビルド
 

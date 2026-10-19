@@ -1,6 +1,5 @@
 """Build the table of target terms from data/."""
 
-import sys
 from pathlib import Path
 
 import polars as pl
@@ -38,23 +37,13 @@ def build_terms() -> pl.DataFrame:
     enumerations = load_enumerations()
     specifier_codes, leads = load_specifiers()
     mms = sources.read_mms_titles()
-    cddr_codes = sources.read_cddr_category_codes()
-
-    known = set(mms["code"])
-    missing = sorted(cddr_codes - known)
-    if missing:
-        print(
-            f"warning: CDDR codes not in MHLW data (skipped): {' '.join(missing)}",
-            file=sys.stderr,
-        )
+    cddr_secondary = sources.read_cddr_secondary_codes()
+    unknown = sorted(set(cddr_secondary) - set(mms["code"]))
+    if unknown:
+        raise ValueError(f"{sources.CDDR_SECONDARY}: not in MHLW data: {unknown}")
 
     in_full = pl.col("chapter").is_in(FULL_CHAPTERS)
-    secondary = (
-        ~in_full
-        # Extension codes (severity scale values XS..) are not categories.
-        & (pl.col("chapter") != "X")
-        & pl.col("code").is_in(sorted(cddr_codes))
-    )
+    secondary = ~in_full & pl.col("code").is_in(cddr_secondary)
     terms = (
         mms.filter(in_full | secondary)
         .with_columns(
