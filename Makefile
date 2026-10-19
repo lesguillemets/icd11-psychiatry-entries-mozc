@@ -11,6 +11,9 @@ terms: build/terms.tsv
 build/terms.tsv: $(DATA) $(SRC) pyproject.toml uv.lock
 	$(RUN) icd11-mozc extract
 
+data/icd11-cddr.txt: data/icd11-cddr.pdf
+	pdftotext $< $@
+
 check:
 	$(RUN) ruff format --check src
 	$(RUN) ruff check src
