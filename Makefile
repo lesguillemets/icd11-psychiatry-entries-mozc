@@ -2,7 +2,7 @@ RUN := uv run --frozen
 SRC := $(wildcard src/icd11_mozc/*.py)
 DATA := data/001699170.xlsx data/001637934.xlsx data/icd11-cddr.txt
 
-.PHONY: all terms user system todo changes check clean
+.PHONY: all fetch terms user system dist todo changes check clean
 
 all: user system
 
@@ -28,6 +28,10 @@ system: $(SYSTEM_FILES)
 $(SYSTEM_FILES) &: build/terms.tsv build/index_terms.tsv $(READINGS) config/dictionary.toml third_party/mozc/romanji-hiragana.tsv $(MOZC_ID_DEF) $(SRC)
 	$(RUN) icd11-mozc system-dict --id-def $(MOZC_ID_DEF)
 
+# Archive of the dictionaries for distribution (build/dist/).
+dist: user system
+	$(RUN) icd11-mozc dist --id-def $(MOZC_ID_DEF)
+
 # Move accepted lines of readings/todo.tsv into readings/readings.tsv and
 # regenerate the todo list.
 todo: build/terms.tsv
@@ -39,6 +43,24 @@ changes: build/reading-changes.tsv
 
 build/reading-changes.tsv: build/terms.tsv build/index_terms.tsv readings/readings.tsv readings/units.tsv config/dictionary.toml $(SRC)
 	$(RUN) icd11-mozc readings changes > $@
+
+# Source data. The URLs are hard-coded here and must be kept in sync with
+# data/data_sources.json by hand. Files already in data/ are never
+# re-downloaded (delete them to fetch again).
+URL_ALL_INDEX_TERMS := https://www.mhlw.go.jp/content/10700000/001699170.xlsx
+URL_BASIC_TABLE := https://www.mhlw.go.jp/content/10700000/001637934.xlsx
+URL_CDDR := https://iris.who.int/server/api/core/bitstreams/dcf73611-9e0f-4d5c-85f6-85a58b0da6de/content
+
+fetch: data/001699170.xlsx data/001637934.xlsx data/icd11-cddr.pdf
+
+data/001699170.xlsx:
+	curl -fsSL --retry 3 -o $@.part $(URL_ALL_INDEX_TERMS) && mv $@.part $@
+
+data/001637934.xlsx:
+	curl -fsSL --retry 3 -o $@.part $(URL_BASIC_TABLE) && mv $@.part $@
+
+data/icd11-cddr.pdf:
+	curl -fsSL --retry 3 -o $@.part $(URL_CDDR) && mv $@.part $@
 
 data/icd11-cddr.txt: data/icd11-cddr.pdf
 	pdftotext $< $@

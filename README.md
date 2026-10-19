@@ -6,7 +6,7 @@ ICD-11 の精神・行動・神経発達の疾患（CDDR 収載範囲）と関�
 - ICD-11 コード → 分類名
 - かな → 英語名（オプション）
 
-それぞれ Mozc のユーザ辞書としてインポートできる形式と、Mozc に組み込んでビルドするための形式（作成中）で出力します。
+それぞれ Mozc のユーザ辞書としてインポートできる形式と、Mozc に組み込んでビルドするための形式（Mozc UT 辞書と同様）で出力します。
 
 ## 対象範囲
 
@@ -20,8 +20,9 @@ ICD-11 の精神・行動・神経発達の疾患（CDDR 収載範囲）と関�
 
 - [uv](https://docs.astral.sh/uv/)
 - `pdftotext`（poppler-utils）
-- `data/` 以下の元データ（取得元は `data/data_sources.json`）
-  - `001699170.xlsx`, `001637934.xlsx`（厚生労働省）
+- `curl`
+- `data/` 以下の元データ（取得元は `data/data_sources.json`）。`make` がない場合にダウンロードします（`make fetch` でダウンロードだけ）。
+  - `001699170.xlsx`, `001637934.xlsx`（厚生労働省。https://www.mhlw.go.jp/stf/toukei/goriyou/sippei.html も参照）
   - `icd11-cddr.pdf`（WHO）。`icd11-cddr.txt` は `make` が生成します。
 
 ## ビルド
@@ -29,6 +30,7 @@ ICD-11 の精神・行動・神経発達の疾患（CDDR 収載範囲）と関�
 ```sh
 make          # build/user/ にユーザ辞書、build/mozc/ に組み込み用ファイルを生成
 make terms    # build/terms.tsv（対象用語の一覧）だけを生成
+make dist     # 配布用アーカイブ build/dist/icd11-mozc-<version>.tar.gz
 make check    # ruff / pyright
 make clean
 ```
@@ -52,19 +54,6 @@ make clean
 - `icd11-parts.txt` を入れると、`ちてきはったつしょう、けいど` のように読点を打ちながら入力しても句ごとに変換できます。`特定不能`、`重度` などの一般的な語も含みます。
 - 読みは `、` `・` と括弧書きを除いたものです（`かいりせいやくぶつしようしょう` → `解離性薬物（ケタミン、PCPを含む）使用症`）。
 
-## Mozc 組み込み用ファイル
-
-`make`（または `make system`）で `build/mozc/` に次のファイルができます。Mozc のソースに追加してビルドするためのものです（ビルド手順は作成中）。
-
-| ファイル | 形式 | 追加先 |
-|---|---|---|
-| `dictionary_icd11.txt` | `読み<TAB>左文脈ID<TAB>右文脈ID<TAB>コスト<TAB>表記`（Mozc UT 辞書と同じ） | `src/data/dictionary_oss/dictionary*.txt` |
-| `usage_dict_icd11.txt` | `読み<TAB>表記<TAB>*<TAB>コメント` | 用例辞書 `usage_dict.txt`（japanese-usage-dictionary） |
-
-- システム辞書にはコメント欄がないため、コメントは用例辞書に入れます。ユーザ辞書のコメントと同じく、候補ウィンドウの用例欄に表示されます。
-- 品詞 ID は組み込む Mozc の `id.def` によって変わります。既定では upstream の `id.def`（`third_party/mozc/id.def`）を使います。別の版に組み込むときは `make system MOZC_ID_DEF=/path/to/mozc/src/data/dictionary_oss/id.def` としてください。
-- どの辞書を含めるかとコストは `config/dictionary.toml` の `[system]` で指定します（既定: 分類名・コード 6000、specifier 付き・句 7000、英語名 8000）。
-
 ### 設定
 
 `config/dictionary.toml` で次を切り替えられます（変更後に `make`）。
@@ -81,6 +70,31 @@ make clean
 コードは **ローマ字入力のまま小文字で** 打ち、変換してください（`6a00.z` → `6あ00.z` として辞書を引きます）。英字で始まるコード（`HA60`, `QE84`, `MB23.H`）は Shift を押して大文字で打っても、サジェストから選べます。数字の後を大文字にした `6A00` は、Mozc が全角数字と半角英字の混在した読みにするため変換できません。
 
 コードの読みは Mozc のローマ字表（`third_party/mozc/romanji-hiragana.tsv`）で、実際に Mozc が組み立てる読みを再現して作っています。
+
+## Mozc 組み込み用ファイル
+
+`make`（または `make system`）で `build/mozc/` に次のファイルができます。Mozc のソースに追加してビルドするためのものです。
+
+| ファイル | 形式 | 追加先 |
+|---|---|---|
+| `dictionary_icd11.txt` | `読み<TAB>左文脈ID<TAB>右文脈ID<TAB>コスト<TAB>表記`（Mozc UT 辞書と同じ） | `src/data/dictionary_oss/dictionary*.txt` |
+| `usage_dict_icd11.txt` | `読み<TAB>表記<TAB>*<TAB>コメント` | 用例辞書 `usage_dict.txt`（japanese-usage-dictionary） |
+
+- システム辞書にはコメント欄がないため、コメントは用例辞書に入れます。ユーザ辞書のコメントと同じく、候補ウィンドウの用例欄に表示されます。
+- 品詞 ID は組み込む Mozc の `id.def` によって変わります。既定では upstream の `id.def`（`third_party/mozc/id.def`）を使います。別の版に組み込むときは `make system MOZC_ID_DEF=/path/to/mozc/src/data/dictionary_oss/id.def` としてください。
+- どの辞書を含めるかとコストは `config/dictionary.toml` の `[system]` で指定します（既定: 分類名・コード 6000、specifier 付き・句 7000、英語名 8000）。
+
+### 組み込み方
+
+```sh
+cat build/mozc/dictionary_icd11.txt >> /path/to/mozc/src/data/dictionary_oss/dictionary00.txt
+```
+
+を行ってから Mozc をビルドします（Mozc UT 辞書と同じ）。コメントも表示する場合は、ビルドに使う用例辞書 `usage_dict.txt`（Mozc が `MODULE.bazel` の `ja_usage_dict` として取得する japanese-usage-dictionary）の末尾に `build/mozc/usage_dict_icd11.txt` を追加します。品詞 ID は組み込む Mozc の `id.def` に合わせてください（上記）。
+
+## 配布物
+
+`make dist` で `build/dist/icd11-mozc-<version>.tar.gz` を作ります（バージョンは `pyproject.toml`）。ユーザ辞書、組み込み用ファイル、利用者向けの README と出典（`dist-templates/` から生成）、`SHA256SUMS` を含みます。同じコミットからは同じアーカイブができる（ファイルの時刻はコミット時刻）ので、ビルド側ではアーカイブの SHA-256 で固定して取り込めます。作業ツリーに未コミットの変更があると警告します。
 
 ## 読みの登録
 
