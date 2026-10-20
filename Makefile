@@ -34,7 +34,7 @@ dist: user system
 
 # Move accepted lines of readings/todo.tsv into readings/readings.tsv and
 # regenerate the todo list.
-todo: build/terms.tsv
+todo: build/terms.tsv build/index_terms.tsv
 	$(RUN) icd11-mozc readings sync
 
 # Registered readings that differ from Sudachi's drafts (for reviewing
@@ -66,7 +66,7 @@ data/icd11-cddr.pdf:
 # which is maintained by hand. This target is kept only to reproduce the
 # extraction of its codes: it writes build/cddr_codes.txt and
 # build/cddr_secondary.txt and compares the latter with the config.
-cddr-codes: data/icd11-cddr.txt $(DATA)
+cddr-codes: data/icd11-cddr.txt data/001699170.xlsx
 	$(RUN) icd11-mozc cddr-codes
 
 data/icd11-cddr.txt: data/icd11-cddr.pdf

@@ -125,7 +125,7 @@ def load_specifiers(path: Path = SPECIFIERS) -> tuple[list[str], list[str]]:
     codes: list[str] = []
     leads: list[str] = []
     for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
-        if not line.strip() or line.startswith("#"):
+        if not line.strip() or line.lstrip().startswith("#"):
             continue
         kind, _, value = line.partition("\t")
         match kind:

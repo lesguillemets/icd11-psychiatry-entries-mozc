@@ -359,20 +359,22 @@ def changes() -> None:
                 drafts.setdefault(surface, {}).setdefault(to_hiragana(reading), chunk)
 
     print("# status\tsurface\treading\tdrafts\texample")
-    for line in READINGS_TSV.read_text(encoding="utf-8").splitlines():
-        fields = parse_line(line)
-        if fields is None:
-            continue
-        surface, reading = fields[0], normalize_reading(fields[1])
-        if surface in drafts:
-            if reading in drafts[surface]:
-                continue
-            status, examples = "changed", drafts[surface]
-        else:
-            alone = to_hiragana("".join(r for _, r in tokens(surface)))
-            status, examples = "added", {alone: ""}
-        example = next(iter(examples.values()))
-        print(f"{status}\t{surface}\t{reading}\t{'/'.join(examples)}\t{example}")
+    # Table.load validates readings.tsv; a surface registered on several
+    # lines has several readings, each compared on its own.
+    for surface, readings in Table.load().pieces.items():
+        for reading in readings:
+            if surface in drafts:
+                if reading in drafts[surface]:
+                    continue  # agrees with Sudachi in some context
+                status, examples = "changed", drafts[surface]
+            else:
+                # Never proposed as a piece: compare with Sudachi's reading
+                # of the surface alone, which has no example chunk.
+                alone = to_hiragana("".join(r for _, r in tokens(surface)))
+                status, examples = "added", {alone: ""}
+            # The chunk in which the first draft was seen.
+            example = next(iter(examples.values()))
+            print(f"{status}\t{surface}\t{reading}\t{'/'.join(examples)}\t{example}")
 
 
 def load_titles() -> list[str]:

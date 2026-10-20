@@ -1,6 +1,7 @@
 """Readers for the files in data/ (treated as stable inputs)."""
 
 import re
+import sys
 from pathlib import Path
 
 import polars as pl
@@ -10,6 +11,8 @@ ALL_INDEX_TERMS = DATA_DIR / "001699170.xlsx"
 BASIC_TABLE = DATA_DIR / "001637934.xlsx"
 CDDR_TEXT = DATA_DIR / "icd11-cddr.txt"
 CDDR_SECONDARY = Path("config/cddr_secondary.txt")
+CDDR_CODES_OUT = Path("build/cddr_codes.txt")
+CDDR_SECONDARY_OUT = Path("build/cddr_secondary.txt")
 
 COL_TITLE = "死亡・疾病統計用分類（MMS）分類名"
 
@@ -125,14 +128,16 @@ def check_cddr_codes() -> None:
     chapter = dict(zip(mms["code"], mms["chapter"], strict=True))
     secondary = sorted(c for c in codes if chapter.get(c) not in (None, "06", "X"))
     missing = sorted(c for c in codes if c not in chapter)
-    out = Path("build")
-    out.mkdir(exist_ok=True)
-    (out / "cddr_codes.txt").write_text("".join(f"{c}\n" for c in sorted(codes)))
-    (out / "cddr_secondary.txt").write_text("".join(f"{c}\n" for c in secondary))
-    print(f"wrote build/cddr_codes.txt ({len(codes)} codes), build/cddr_secondary.txt")
+    CDDR_CODES_OUT.parent.mkdir(parents=True, exist_ok=True)
+    CDDR_CODES_OUT.write_text(
+        "".join(f"{c}\n" for c in sorted(codes)), encoding="utf-8"
+    )
+    CDDR_SECONDARY_OUT.write_text(
+        "".join(f"{c}\n" for c in secondary), encoding="utf-8"
+    )
+    print(f"wrote {CDDR_CODES_OUT} ({len(codes)} codes), {CDDR_SECONDARY_OUT}")
     if missing:
         print(f"codes not in the MHLW data: {' '.join(missing)}")
-    if secondary == read_cddr_secondary_codes():
-        print(f"{CDDR_SECONDARY} matches the extraction")
-    else:
-        print(f"{CDDR_SECONDARY} differs from the extraction: {' '.join(secondary)}")
+    if secondary != read_cddr_secondary_codes():
+        sys.exit(f"{CDDR_SECONDARY} differs from the extraction: {' '.join(secondary)}")
+    print(f"{CDDR_SECONDARY} matches the extraction")
