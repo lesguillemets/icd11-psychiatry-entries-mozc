@@ -22,6 +22,7 @@ ICD-11 の精神・行動・神経発達の疾患（CDDR 収載範囲）と関�
 - `curl`
 - `data/` 以下の元データ（取得元は `data/data_sources.json`）。`make` がない場合にダウンロードします（`make fetch` でダウンロードだけ）。
   - `001699170.xlsx`, `001637934.xlsx`（厚生労働省。https://www.mhlw.go.jp/stf/toukei/goriyou/sippei.html も参照）
+  - `mozc/id.def`, `mozc/romanji-hiragana.tsv`（[Mozc](https://github.com/google/mozc) の `data/mozc-commit` に記録したコミットのもの。`make update-mozc` でその時点の最新コミットに更新します。更新したら `data/mozc-commit` をコミットしてください）
 
 CDDR は対象範囲を決めるためだけに使います。範囲に効くのは CDDR が第06章に再掲している他章の 7 分類だけなので、そのコードを `config/cddr_secondary.txt` に手で書いて管理しており、通常のビルドに CDDR は不要です。`make cddr-codes` は抽出を再現するためだけのもので、`icd11-cddr.pdf`（WHO、ダウンロードされます）と `pdftotext`（poppler-utils）を使って `build/` にコードを抽出し、`config/cddr_secondary.txt` と比較します。
 
@@ -31,6 +32,7 @@ CDDR は対象範囲を決めるためだけに使います。範囲に効くの
 make          # build/user/ にユーザ辞書、build/mozc/ に組み込み用ファイルを生成
 make terms    # build/terms.tsv（対象用語の一覧）だけを生成
 make dist     # 配布用アーカイブ build/dist/icd11-mozc-<version>.tar.gz
+make update-mozc  # data/mozc-commit を Mozc の最新コミットにして id.def などを取り直す
 make check    # ruff / pyright
 make clean
 ```
@@ -90,7 +92,7 @@ make clean
 - 数字の後を大文字にした `6A00` は変換できません（Mozc が全角数字と半角英字の混ざった読みにするため）。
 - 英字で始まるコード（`HA60`, `QE84`, `MB23.H`）は、Shift を押して大文字で打つとサジェストから選べます（大文字入力ではスペースが変換ではなく空白になります）。ただし、より長いコード（`HA00.Z` など）が先に並んで、ちょうどのコードがサジェストに出ないことがあります。確実なのは小文字での変換です。大文字の読みを登録しないようにもできます（`[codes] uppercase = false`）。
 
-コードの読みは Mozc のローマ字表（`third_party/mozc/romanji-hiragana.tsv`）で、実際に Mozc が組み立てる読みを再現して作っています（`src/icd11_mozc/romaji.py`）。
+コードの読みは Mozc のローマ字表（`data/mozc/romanji-hiragana.tsv`）で、実際に Mozc が組み立てる読みを再現して作っています（`src/icd11_mozc/romaji.py`）。
 
 ## Mozc 組み込み用ファイル
 
@@ -102,7 +104,7 @@ make clean
 | `usage_dict_icd11.txt` | `読み<TAB>表記<TAB>*<TAB>コメント` | 用例辞書 `usage_dict.txt`（japanese-usage-dictionary） |
 
 - システム辞書にはコメント欄がないため、コメントは用例辞書に入れます。ユーザ辞書のコメントと同じく、候補ウィンドウの用例欄に表示されます。
-- 品詞 ID は組み込む Mozc の `id.def` によって変わります。既定では upstream の `id.def`（`third_party/mozc/id.def`）を使います。別の版に組み込むときは `make system MOZC_ID_DEF=/path/to/mozc/src/data/dictionary_oss/id.def` としてください。
+- 品詞 ID は組み込む Mozc の `id.def` によって変わります。既定では `data/mozc-commit` に記録した upstream のコミットの `id.def`（`data/mozc/id.def`）を使います。別の版に組み込むときは `make system MOZC_ID_DEF=/path/to/mozc/src/data/dictionary_oss/id.def` としてください。
 - どの辞書を含めるかとコストは `config/dictionary.toml` の `[system]` で指定します（既定: 分類名・コード 6000、specifier 付き・句 7000、英語名 8000）。
 
 ### 組み込み方
