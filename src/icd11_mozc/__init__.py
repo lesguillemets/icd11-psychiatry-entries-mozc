@@ -14,14 +14,14 @@ def main() -> None:
     sd.add_argument(
         "--id-def",
         type=Path,
-        default=Path("third_party/mozc/id.def"),
+        default=Path("data/mozc/id.def"),
         help="id.def of the target Mozc (default: %(default)s)",
     )
     dt = sub.add_parser("dist", help="package build/user and build/mozc")
     dt.add_argument(
         "--id-def",
         type=Path,
-        default=Path("third_party/mozc/id.def"),
+        default=Path("data/mozc/id.def"),
         help="id.def the system dictionary was built with (default: %(default)s)",
     )
     rd = sub.add_parser("readings", help="manage readings/").add_subparsers(

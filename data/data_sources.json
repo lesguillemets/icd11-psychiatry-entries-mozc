@@ -18,5 +18,15 @@
 		"name": "icd11-cddr.txt",
 		"from": "icd11-cddr.pdf",
 		"description": "text extracted by pdftotext from icd11-cddr.pdf"
+	},
+	{
+		"name": "mozc/id.def",
+		"from": "https://raw.githubusercontent.com/google/mozc/<data/mozc-commit>/src/data/dictionary_oss/id.def",
+		"description": "Mozc (BSD-3-Clause) part-of-speech ids of the system dictionary, at the commit in data/mozc-commit"
+	},
+	{
+		"name": "mozc/romanji-hiragana.tsv",
+		"from": "https://raw.githubusercontent.com/google/mozc/<data/mozc-commit>/src/data/preedit/romanji-hiragana.tsv",
+		"description": "Mozc (BSD-3-Clause) romaji table, used to compute what Mozc receives when an ICD-11 code is typed, at the commit in data/mozc-commit"
 	}
 ]

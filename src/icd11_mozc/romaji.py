@@ -7,7 +7,7 @@ turns into 6あ00.z; dictionary entries for codes need that as their reading.
 from functools import cache
 from pathlib import Path
 
-ROMAJI_TSV = Path("third_party/mozc/romanji-hiragana.tsv")
+ROMAJI_TSV = Path("data/mozc/romanji-hiragana.tsv")
 
 # Mozc keeps "." right after an ASCII letter or digit (6c40.2, 6c4b.0)
 # instead of turning it into "。" as the table says (6c4a.0 -> 6c4あ。0).

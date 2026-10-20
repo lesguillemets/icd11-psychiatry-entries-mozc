@@ -14,8 +14,8 @@ from icd11_mozc.dictionary import SYSTEM_DIR, USER_DIR, USER_FILES, load_terms
 
 TEMPLATES = Path("dist-templates")
 DIST_DIR = Path("build/dist")
-DEFAULT_ID_DEF = Path("third_party/mozc/id.def")
-UPSTREAM_COMMIT = "0136c35782536cb43d710575c311cd4185982738"  # third_party/mozc
+DEFAULT_ID_DEF = Path("data/mozc/id.def")
+MOZC_COMMIT = Path("data/mozc-commit")  # the commit DEFAULT_ID_DEF is from
 SYSTEM_FILES = ["dictionary_icd11.txt", "usage_dict_icd11.txt"]
 
 
@@ -36,7 +36,8 @@ def main(id_def: Path) -> None:
 
     pos_id = (SYSTEM_DIR / SYSTEM_FILES[0]).read_text(encoding="utf-8").split("\t")[1]
     if id_def.resolve() == DEFAULT_ID_DEF.resolve():
-        id_def_desc = f"upstream Mozc（コミット {UPSTREAM_COMMIT[:12]}）"
+        mozc_commit = MOZC_COMMIT.read_text(encoding="utf-8").strip()
+        id_def_desc = f"upstream Mozc（コミット {mozc_commit[:12]}）"
     else:
         id_def_desc = f"`{id_def}`"
     user_files = [f for f in USER_FILES.values() if (USER_DIR / f).exists()]
