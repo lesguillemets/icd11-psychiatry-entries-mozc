@@ -9,7 +9,8 @@ import tarfile
 from importlib.metadata import version
 from pathlib import Path
 
-from icd11_mozc.dictionary import SYSTEM_DIR, USER_DIR, USER_FILES
+from icd11_mozc import config
+from icd11_mozc.dictionary import SYSTEM_DIR, USER_DIR, USER_FILES, load_terms
 
 TEMPLATES = Path("dist-templates")
 DIST_DIR = Path("build/dist")
@@ -44,6 +45,18 @@ def main(id_def: Path) -> None:
         if "icd11-index.txt" in user_files
         else ""
     )
+    cfg = config.load()
+    sample = next(t for t in load_terms() if t.kind == "category")
+    comment_examples = (
+        f"{sample.title_ja} → `{sample.format(cfg.comment_title)}`、"
+        f"{sample.title_en} → `{sample.format(cfg.comment_english)}`"
+    )
+    uppercase_note = (
+        "英字で始まるコード（`HA60` など）は大文字で打つとサジェストから"
+        "選べますが、出ないこともあるので小文字での変換が確実です。"
+        if cfg.code_uppercase
+        else ""
+    )
 
     root = f"icd11-mozc-{ver}"
     members: dict[str, bytes] = {
@@ -53,7 +66,10 @@ def main(id_def: Path) -> None:
             version=ver,
             source=f"icd11-mozc {commit}",
             index_row=index_row,
+            comment_examples=comment_examples,
+            uppercase_note=uppercase_note,
             id_def=id_def_desc,
+            pos=cfg.system_pos,
             pos_id=pos_id,
         )
         .encode(),
@@ -84,5 +100,7 @@ def main(id_def: Path) -> None:
     ):
         gz.write(buf.getvalue())
     digest = hashlib.sha256(archive.read_bytes()).hexdigest()
-    (DIST_DIR / f"{root}.tar.gz.sha256").write_text(f"{digest}  {archive.name}\n")
+    (DIST_DIR / f"{root}.tar.gz.sha256").write_text(
+        f"{digest}  {archive.name}\n", encoding="utf-8"
+    )
     print(f"wrote {archive} ({len(members)} files, sha256 {digest[:16]}…)")

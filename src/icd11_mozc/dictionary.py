@@ -112,8 +112,9 @@ class Builder:
         "other specified" categories."""
         for t in self.terms:
             if t.specified == specified:
+                comment = t.format(self.cfg.comment_title)
                 for r in self.readings(t.title_ja):
-                    yield Entry(r, t.title_ja, t.format(self.cfg.comment_title))
+                    yield Entry(r, t.title_ja, comment)
 
     def parts(self) -> Iterator[Entry]:
         """かな → diseases and specifiers that only occur inside titles,
@@ -143,8 +144,8 @@ class Builder:
     def english(self) -> Iterator[Entry]:
         """かな → English title."""
         for t in self.terms:
+            comment = t.format(self.cfg.comment_english)
             for r in self.readings(t.title_ja):
-                comment = t.format(self.cfg.comment_english)
                 yield Entry(r, t.title_en, comment, USER_POS_EN)
 
     def index(self) -> Iterator[Entry]:
