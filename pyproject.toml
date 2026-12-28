@@ -1,7 +1,7 @@
 [project]
 name = "icd11-mozc"
 version = "0.1.0"
-description = "Add your description here"
+description = "Generate Mozc dictionaries of ICD-11 mental, behavioural and neurodevelopmental disorder titles"
 readme = "README.md"
 authors = [
     { name = "lesguillemets", email = "kgkacko+github@gmail.com" }
