@@ -18,7 +18,7 @@ Mozc の辞書ツールで「インポート」してください（`読み<TAB>
 {index_row}
 候補ウィンドウの用例欄に ICD-11 コードなどの補足が表示されます（例: {comment_examples}）。
 
-コードは **ローマ字入力のまま小文字で** 打って変換してください（例: `6a00.z` → 知的発達症、特定不能、`ha60` → 青年期又は成人期の性別不合）。入力中は `６あ００．ｚ` のように表示されますが、そのまま変換できます。数字の後を大文字にした `6A00` は変換できません。{uppercase_note}対象は分類（カテゴリ）のコードで、章・Block、拡張コード（`XS…`）は含みません。
+コードはローマ字入力のまま小文字で打って変換してください（例: `6a00.z` → 知的発達症、特定不能、`ha60` → 青年期又は成人期の性別不合）。入力中は `６あ００．ｚ` のように表示されますが、そのまま変換できます。数字の後を大文字にした `6A00` は変換できません。{uppercase_note}対象は分類（カテゴリ）のコードで、章・Block、拡張コード（`XS…`）は含みません。
 
 ## Mozc への組み込み（`mozc/`）
 
@@ -28,7 +28,7 @@ Mozc の辞書ツールで「インポート」してください（`読み<TAB>
   cat mozc/dictionary_icd11.txt >> /path/to/mozc/src/data/dictionary_oss/dictionary00.txt
   ```
 
-  品詞 ID（2・3 列目）は Mozc の `src/data/dictionary_oss/id.def` に依存します。この辞書は {id_def}の id.def（`{pos}` = {pos_id}）で生成しています。異なる版の Mozc に組み込む場合は、その版の id.def で ID を確認してください。
+  品詞 ID（2・3 列目）は Mozc の `src/data/dictionary_oss/id.def` に依存します。この辞書は {id_def}（`{pos}` = {pos_id}）で生成しています。異なる版の Mozc に組み込む場合は、その版の id.def で ID を確認してください。
 
 - `usage_dict_icd11.txt`: 候補ウィンドウにコードを表示するための、Mozc の用例辞書（[japanese-usage-dictionary](https://github.com/hiroyuki-komatsu/japanese-usage-dictionary) の `usage_dict.txt`）への追加分です。ビルドに使う `usage_dict.txt` の末尾に追加してください。追加しなくても変換はできます（コメントが表示されないだけです）。
 

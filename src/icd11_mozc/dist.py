@@ -35,9 +35,13 @@ def main(id_def: Path) -> None:
     mtime = int(git("log", "-1", "--format=%ct"))
 
     pos_id = (SYSTEM_DIR / SYSTEM_FILES[0]).read_text(encoding="utf-8").split("\t")[1]
+    mozc_commit = MOZC_COMMIT.read_text(encoding="utf-8").strip()
+    mozc_url = f"https://github.com/google/mozc/blob/{mozc_commit}/src/data"
     if id_def.resolve() == DEFAULT_ID_DEF.resolve():
-        mozc_commit = MOZC_COMMIT.read_text(encoding="utf-8").strip()
-        id_def_desc = f"upstream Mozc（コミット {mozc_commit[:12]}）"
+        id_def_desc = (
+            f"upstream Mozc（ビルド時点の最新コミット {mozc_commit[:12]}）の"
+            f"[id.def]({mozc_url}/dictionary_oss/id.def)"
+        )
     else:
         id_def_desc = f"`{id_def}`"
     user_files = [f for f in USER_FILES.values() if (USER_DIR / f).exists()]
@@ -74,7 +78,10 @@ def main(id_def: Path) -> None:
             pos_id=pos_id,
         )
         .encode(),
-        "NOTICE.md": (TEMPLATES / "NOTICE.md").read_bytes(),
+        "NOTICE.md": (TEMPLATES / "NOTICE.md")
+        .read_text(encoding="utf-8")
+        .format(mozc_commit=mozc_commit, mozc_url=mozc_url)
+        .encode(),
     }
     for f in user_files:
         members[f"user/{f}"] = (USER_DIR / f).read_bytes()
